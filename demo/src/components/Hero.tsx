@@ -20,14 +20,13 @@ export default function Hero() {
   };
 
   return (
-    <section style={{
+    <section className="hero" style={{
       minHeight: "100vh",
       display: "flex",
       flexDirection: "column",
       alignItems: "center",
       justifyContent: "center",
       textAlign: "center",
-      padding: "calc(var(--nav-height) + 60px) 24px 80px",
       position: "relative",
       overflow: "hidden",
     }}>
@@ -57,9 +56,8 @@ export default function Hero() {
           <p style={{
             fontSize: "1.2rem",
             color: "var(--text-secondary)",
-            marginBottom: 40,
-            maxWidth: 560,
-            margin: "0 auto 40px",
+                    maxWidth: 560,
+            margin: "0 auto",
             lineHeight: 1.7,
           }}>
             <strong style={{ color: "var(--text-primary)" }}>envage</strong> encrypts your{" "}
@@ -69,6 +67,11 @@ export default function Hero() {
             format — safe to commit, simple to decrypt, perfect for monorepos.
           </p>
 
+        </div>
+
+        <HeroWorkflow />
+
+        <div className="hero-actions">
           {/* CTA buttons */}
           <div style={{ display: "flex", flexWrap: "wrap", gap: 12, justifyContent: "center", marginBottom: 24 }}>
             <a href="#getting-started" className="btn btn-primary" style={{ fontSize: "1rem", padding: "12px 24px" }}>
@@ -96,8 +99,6 @@ export default function Hero() {
           </div>
 
         </div>
-
-        <HeroWorkflow />
 
         {/* Feature pills */}
         <div className="hero-features">

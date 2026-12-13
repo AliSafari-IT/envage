@@ -389,3 +389,23 @@ code, kbd {
 @keyframes hero-workflow-highlight {
   50% { stroke: var(--workflow-accent); }
 }
+
+.hero {
+  padding: calc(var(--nav-height) + 24px) 24px 80px;
+}
+
+.hero-copy h1 {
+  font-size: clamp(2rem, 5.2vw, 3.5rem);
+}
+
+.hero-copy h1 span {
+  white-space: nowrap;
+}
+
+@media (min-width: 960px) {
+  .hero { padding-top: calc(var(--nav-height) + 60px); }
+  .hero-layout { row-gap: 32px; }
+  .hero-copy { align-self: end; }
+  .hero-actions { align-self: start; }
+  .hero-workflow { grid-column: 2; grid-row: 1 / 3; }
+}
