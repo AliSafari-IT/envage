@@ -272,3 +272,120 @@ code, kbd {
 
 .roadmap-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 24px; }
 #roadmap { padding-top: calc(var(--nav-height) + 64px); }
+
+.hero-layout {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  justify-items: center;
+  gap: 32px;
+  width: min(100%, var(--container-max));
+  margin-inline: auto;
+}
+
+.hero-copy {
+  min-width: 0;
+  max-width: 700px;
+}
+
+.hero-features {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.hero-workflow {
+  display: block;
+  width: min(100%, 400px);
+  height: auto;
+  filter: drop-shadow(var(--shadow-md));
+}
+
+.hero-workflow-panel {
+  fill: var(--bg-primary);
+  stroke: var(--border);
+}
+
+.hero-workflow-card {
+  fill: var(--bg-card);
+  stroke: var(--border);
+}
+
+.hero-workflow-heading,
+.hero-workflow-action,
+.hero-workflow-filename {
+  font-family: var(--font-mono, monospace);
+  font-weight: 700;
+}
+
+.hero-workflow-heading,
+.hero-workflow-action {
+  fill: var(--text-secondary);
+  font-size: 11px;
+  letter-spacing: 1.2px;
+}
+
+.hero-workflow-filename {
+  fill: var(--text-primary);
+  font-size: 17px;
+}
+
+.hero-workflow-label {
+  fill: var(--text-secondary);
+  font-size: 14px;
+}
+
+.hero-workflow-local { --workflow-accent: var(--accent-orange); }
+.hero-workflow-encrypted { --workflow-accent: var(--accent-green); }
+.hero-workflow-git { --workflow-accent: var(--accent-blue); }
+
+.hero-workflow-icon-bg {
+  fill: color-mix(in srgb, var(--workflow-accent) 15%, var(--bg-card));
+}
+
+.hero-workflow-icon,
+.hero-workflow-line {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hero-workflow-icon {
+  stroke: var(--workflow-accent);
+  stroke-width: 1.7;
+}
+
+.hero-workflow-line { stroke: var(--text-secondary); }
+
+.hero-workflow-pulse {
+  fill: var(--accent-green);
+  opacity: 0;
+}
+
+@media (min-width: 960px) {
+  .hero-layout {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: 48px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-workflow-pulse { animation: hero-workflow-transfer 0.85s ease-out 0.3s; }
+  .hero-workflow-pulse-second { animation-delay: 1.15s; }
+  .hero-workflow-encrypted .hero-workflow-card { animation: hero-workflow-highlight 0.8s ease-out 0.85s; }
+  .hero-workflow-git .hero-workflow-card { animation: hero-workflow-highlight 0.8s ease-out 1.7s; }
+}
+
+@keyframes hero-workflow-transfer {
+  0% { opacity: 0; transform: translateY(0); }
+  20%, 75% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(24px); }
+}
+
+@keyframes hero-workflow-highlight {
+  50% { stroke: var(--workflow-accent); }
+}
