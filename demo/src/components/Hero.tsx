@@ -56,7 +56,7 @@ export default function Hero() {
           <p style={{
             fontSize: "1.2rem",
             color: "var(--text-secondary)",
-                    maxWidth: 560,
+            maxWidth: 560,
             margin: "0 auto",
             lineHeight: 1.7,
           }}>
@@ -66,7 +66,6 @@ export default function Hero() {
             <a href="https://age-encryption.org" target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent-blue)" }}>age</a>{" "}
             format — safe to commit, simple to decrypt, perfect for monorepos.
           </p>
-
         </div>
 
         <HeroWorkflow />
