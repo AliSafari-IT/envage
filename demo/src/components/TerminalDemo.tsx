@@ -52,6 +52,31 @@ const DEMOS: Demo[] = [
     ],
   },
   {
+    label: "key",
+    icon: "🔁",
+    lines: [
+      { type: "out",  text: "# Check that your identity decrypts every configured file (read-only)." },
+      { type: "cmd",  text: "npx envage key verify" },
+      { type: "ok",   text: "✔ decrypts  apps/web/.env.prod.age" },
+      { type: "ok",   text: "✔ decrypts  packages/api/.env.prod.age" },
+      { type: "out",  text: "2 ok  0 failed  0 missing" },
+      { type: "blank" },
+      { type: "cmd",  text: "npx envage key rotate --all --dry-run" },
+      { type: "warn", text: "Dry run — no files were changed" },
+      { type: "ok",   text: "✔ would re-encrypt  apps/web/.env.prod.age" },
+      { type: "ok",   text: "✔ would re-encrypt  packages/api/.env.prod.age" },
+      { type: "blank" },
+      { type: "cmd",  text: "npx envage key rotate --all" },
+      { type: "ok",   text: "✔ Rotated 2 file(s)." },
+      { type: "warn", text: "⚠ Outgoing identity archived to .age/retired/key-<timestamp>.txt (Git-ignored)." },
+      { type: "warn", text: "⚠ Teammates must update to the new public key. Rotate underlying API credentials separately." },
+      { type: "blank" },
+      { type: "out",  text: "# Interrupted? Restore every original from the recovery manifest." },
+      { type: "cmd",  text: "npx envage key recover" },
+      { type: "ok",   text: "✔ Nothing to recover." },
+    ],
+  },
+  {
     label: "encrypt",
     icon: "🔐",
     lines: [
@@ -241,7 +266,7 @@ export default function CliDemo() {
         <h2 className="section-title">See every command in action</h2>
         <p className="section-subtitle" style={{ marginBottom: 48 }}>
           Core commands cover the everyday workflow — from key generation to
-          team onboarding, offboarding, and day-to-day encrypt/decrypt operations. Examples below are illustrative.
+          team onboarding, offboarding, key rotation and recovery, and day-to-day encrypt/decrypt operations. Examples below are illustrative.
         </p>
 
         {/* Tab bar */}
@@ -290,6 +315,8 @@ export default function CliDemo() {
               { flag: "--passphrase",   desc: "Use passphrase instead of key" },
               { flag: "--all",          desc: "Run on all apps in config" },
               { flag: "--output <dir>", desc: "Key output folder (init-key)" },
+              { flag: "--dry-run",      desc: "Preview a key rotation without writing (key rotate)" },
+              { flag: "--new-key <path>", desc: "Rotate to an existing identity (key rotate)" },
               { flag: "--no-config",    desc: "Skip creating envage.config.json (init-key)" },
             ].map((f) => (
               <div key={f.flag} style={{ display: "flex", gap: 8, alignItems: "baseline" }}>

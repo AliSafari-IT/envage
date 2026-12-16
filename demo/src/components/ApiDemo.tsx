@@ -53,6 +53,26 @@ await encryptEnv({
 await updateRecipient("remove", teammatePublic, { keyFile: ".age/key.txt" });`,
   },
   {
+    label: "Key rotation",
+    icon: "🔁",
+    code: `import { verifyKey, rotateKey, recoverInterrupted } from "@asafarim/envage";
+
+// Read-only: does this identity decrypt every configured ciphertext?
+const { ok, failed, missing } = await verifyKey({ keyFile: ".age/key.txt" });
+
+// Preview: nothing is written and no secrets are returned.
+const plan = await rotateKey({ dryRun: true });
+console.log(plan.files); // ["apps/web/.env.prod.age", ...]
+
+// Rotate to a generated identity (or pass newKeyFile).
+// Every file is verified with the new key before an atomic swap.
+const result = await rotateKey();
+console.log(result.archivedKey); // ".age/retired/key-<timestamp>.txt"
+
+// After an interrupted update, restore every original.
+await recoverInterrupted();`,
+  },
+  {
     label: "Decrypt",
     icon: "🔓",
     code: `import { decryptEnv } from "@asafarim/envage";

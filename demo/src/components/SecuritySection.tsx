@@ -19,6 +19,8 @@ const PILLARS = [
       "Public key safe to share — used for encryption only",
       "Passphrase-based encryption also supported",
       "Keys never logged or written to stdout",
+      "Rotate with envage key rotate --all: verified, atomic, rollback-safe",
+      "Interrupted updates restored with envage key recover",
     ],
   },
   {
@@ -188,8 +190,10 @@ export default function SecuritySection() {
               envage protects secrets <em>at rest</em> in your repository. The private key
               (<code>.age/key.txt</code>) belongs to its owner. Each teammate generates
               an independent identity; add only their public key with <code>envage recipient add</code>.
-              Never commit or share private identities. Removing a recipient does not revoke
-              access to old ciphertext or secrets already learned.
+              Never commit or share private identities. Removing a recipient or rotating
+              a key with <code>envage key rotate --all</code> does not revoke access to old
+              ciphertext or secrets already learned: if a key was compromised, also rotate
+              the underlying API credentials.
             </p>
           </div>
         </div>
