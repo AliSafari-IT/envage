@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write # create the vX.Y.Z tag and GitHub release
   id-token: write
 
 jobs:
@@ -15,6 +15,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history to find the commit that set the version
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -57,6 +59,29 @@ jobs:
         run: npm publish --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      # Runs on every push to main and on manual runs, so a missing release
+      # (for example v0.5.3) is backfilled once the version is on npm.
+      - name: Create GitHub release
+        id: release
+        if: steps.publish.outcome == 'success' || steps.version-check.outputs.should_publish == 'false'
+        run: |
+          TAG="v${{ steps.version-check.outputs.package_version }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists"
+            exit 0
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null; then
+            # Tag exists without a release: release that tag as it is.
+            gh release create "$TAG" --verify-tag --title "$TAG" --generate-notes --latest
+          else
+            # Tag the commit that carries this version: the one that last changed package.json.
+            TARGET=$(git log -1 --format=%H -- package.json)
+            gh release create "$TAG" --target "$TARGET" --title "$TAG" --generate-notes --latest
+          fi
+          echo "created=$TAG" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
 
       - name: Notify Discord (published)
         if: steps.publish.outcome == 'success'
