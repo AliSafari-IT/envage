@@ -6,8 +6,11 @@
  *   decrypt   — Decrypt .env.<env>.age → .env.<env>
  *   init-key  — Generate an age keypair
  *   status    — Show encryption status
+ *   recipient — Manage public recipients
+ *   key       — Verify, rotate and recover identities
  */
 import { registerRecipient } from "./commands/recipient.js";
+import { registerKey } from "./commands/key.js";
 import { Command } from "commander";
 import { createRequire } from "module";
 import { registerEncrypt } from "./commands/encrypt.js";
@@ -36,10 +39,13 @@ Examples:
   $ envage decrypt apps/web --env dev
   $ envage decrypt --all --env prod
   $ envage status
-  $ envage status apps/web`
+  $ envage status apps/web
+  $ envage key verify
+  $ envage key rotate --all --dry-run`
     );
 
   registerRecipient(program);
+  registerKey(program);
   registerEncrypt(program);
   registerDecrypt(program);
   registerInitKey(program);

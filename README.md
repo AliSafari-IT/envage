@@ -17,6 +17,7 @@ Go, Rust, and DevSecOps toolchains worldwide.
 - 🌍 **Multi-environment** — `dev`, `staging`, `prod`, any custom names, or `root` for a plain `.env` file
 - 📁 **Monorepo-aware** — encrypt/decrypt all apps at once with `--all`
 - 👥 **Team recipients** — independent identities decrypt shared ciphertext; no private-key sharing
+- 🔁 **Key rotation & recovery** — verify identities, preview with `--dry-run`, rotate atomically, recover after interruptions
 - 🔑 **Key or passphrase** — supports X25519 keypairs and passphrase-based encryption
 - 🛡 **Git-safe** — auto-updates `.gitignore`; warns if you stage a decrypted file
 - ✅ **Production guard** — interactive confirmation required to decrypt `prod` files
@@ -222,6 +223,26 @@ Manage team membership and re-encrypt every existing configured ciphertext.
 `add` and `remove` take one complete public recipient plus optional `--key <identity-file>`.
 See [Team encryption](#team-encryption-v050) for configuration, recovery, and revocation limits.
 
+### `envage key verify/rotate/recover`
+
+Verify, rotate, and recover encryption identities. See
+[Key rotation & recovery](#key-rotation--recovery-v053) for the full workflow.
+
+```bash
+envage key verify [--key <identity-file>]
+envage key rotate --all [--key <identity-file>] [--new-key <identity-file>] [--dry-run]
+envage key recover
+```
+
+| Command / option | Description |
+|------------------|-------------|
+| `key verify` | Read-only: decrypt every configured ciphertext in memory and report pass/fail per file. Exits `1` if any file fails or the identity is not a configured recipient |
+| `key rotate --all` | Replace an identity and re-encrypt every configured ciphertext. `--all` is required |
+| `--key` | Outgoing identity (default: `keyFile` from config) |
+| `--new-key` | Replacement identity file (default: generate a new one) |
+| `--dry-run` | Report the intended changes without writing any file, lock, or key |
+| `key recover` | Restore every original from a leftover `.envage-recovery-*` manifest and remove the stale lock |
+
 ### `envage status`
 
 Show encryption status for all configured apps and environments.
@@ -321,6 +342,9 @@ import {
   resolveApps,
   ensureGitignore,
   updateRecipient,
+  verifyKey,
+  rotateKey,
+  recoverInterrupted,
 } from "@asafarim/envage";
 
 // Generate a keypair
@@ -380,6 +404,16 @@ statuses.forEach((s) => {
 
 // Ensure .gitignore rules are present
 await ensureGitignore();
+
+// Check an identity against every configured ciphertext (read-only)
+const { ok, failed, missing } = await verifyKey({ keyFile: ".age/key.txt" });
+
+// Preview, then rotate to a generated (or supplied: newKeyFile) identity
+const plan = await rotateKey({ dryRun: true });
+const rotated = await rotateKey(); // → { files, archivedKey, newRecipient, ... }
+
+// Restore originals after an interrupted update
+await recoverInterrupted();
 ```
 
 ---
@@ -435,14 +469,112 @@ completed replacements are rolled back. Multi-file replacement is **not** one
 filesystem transaction: do not run concurrent encryption/config writers. A lock
 prevents concurrent recipient updates. Originals and a manifest are saved in a
 private `.envage-recovery-*` directory until success or successful rollback.
-After a process interruption or failed rollback, stop all writers, restore **every**
-original listed in that directory's `manifest.json`, verify decryption, then
-remove the recovery directory and `envage.config.json.lock`. Never commit these
-recovery artifacts. Keep a secure backup or clean Git checkpoint before changes.
+After a process interruption or failed rollback, stop all writers and run
+`envage key recover`: it restores **every** original listed in that directory's
+`manifest.json`, then removes the recovery directory and `envage.config.json.lock`.
+Run `envage key verify` afterwards. Never commit these recovery artifacts. Keep a secure backup or clean Git checkpoint before changes.
 
 Removing a recipient blocks access to the newly encrypted files only. Old Git
 history, ciphertext copies, and previously learned secrets remain accessible.
 Rotate underlying API credentials separately if access must be revoked.
+
+---
+
+## Key rotation & recovery (v0.5.3)
+
+![Animated walkthrough of envage key verify, rotate --dry-run, rotate and recover](docs/key-rotation.svg)
+
+Rotate your age **encryption identity** when it may be exposed (a lost laptop,
+a leaked backup, a departing machine) or on a regular schedule.
+
+```bash
+# 1. Check that your identity decrypts every configured file (read-only)
+envage key verify
+
+# 2. Preview the rotation: nothing is written, no secrets are printed
+envage key rotate --all --dry-run
+
+# 3. Rotate: generate a new identity and re-encrypt every configured file
+envage key rotate --all
+#    …or rotate to an identity you created and backed up beforehand
+envage key rotate --all --new-key /secure/new-key.txt
+
+# 4. Confirm, then commit the ciphertext (and envage.config.json) together
+envage key verify
+git add -A '*.age' envage.config.json && git commit -m "chore: rotate envage key"
+```
+
+What `key rotate --all` does, in this order, so that no step can lose data:
+
+1. **Verify first.** Every configured ciphertext must decrypt with the outgoing
+   identity. An invalid identity, a corrupt file, or a passphrase-encrypted file
+   aborts the rotation before anything is written.
+2. **Re-encrypt in memory.** Each file is re-encrypted to the new recipients and
+   decrypted again with the new identity to prove the result before any write.
+   Plaintext never touches disk and is zeroed after use.
+3. **Archive the old identity.** A copy goes to `<key folder>/retired/key-<timestamp>.txt`
+   (mode `0600`, with a `.gitignore` of `*` so it is never committed).
+4. **Swap atomically.** The key file (`keyFile`), its public key (`keyPubFile`),
+   every ciphertext, and the `recipients` in config are replaced in one
+   transaction under `envage.config.json.lock`. Any failed write rolls back
+   everything already replaced.
+
+With `recipients` configured, only the outgoing identity's recipient is replaced;
+teammates stay authorized and keep their own keys. Teammates who rotate do the
+same with `--key` pointing at their own identity. In legacy single-key mode
+(no `recipients`), the config is left unchanged and the new `key.txt`/`key.pub`
+are used automatically.
+
+### Failure recovery
+
+If a rotation or recipient update is killed mid-write, or a rollback fails,
+backups of every original (ciphertext, key files, config) stay in a private
+`.envage-recovery-*` directory, and further updates are refused. Stop all envage
+processes, then:
+
+```bash
+envage key recover   # restore every original listed in manifest.json
+envage key verify    # confirm everything decrypts with your identity
+```
+
+The recovery directory can contain your **previous private key**: it is
+Git-ignored, and `key recover` deletes it once restoration succeeds.
+
+### Secure backup
+
+- Back up each private identity (`.age/key.txt`) **offline**, in a password manager
+  or an encrypted vault, never in the repository or next to the ciphertext.
+- After a rotation, back up the new `key.txt` at once, before you delete anything.
+- Keep a retired key only while you still need to decrypt old Git history, then
+  delete it from `.age/retired/` and from your backups.
+- Prefer an extra recipient (a recovery key kept offline, added with
+  `envage recipient add`) over sharing one private key between people.
+
+### Compromised key
+
+1. Run `envage key rotate --all` (or `--new-key` with a fresh offline identity).
+2. Commit and push the new ciphertext and config; teammates pull it.
+3. **Delete the retired key** from `.age/retired/` and from every backup.
+4. **Rotate the underlying secrets** (API tokens, database passwords, …) at
+   their providers, then encrypt the new values.
+
+> **Encryption-key rotation ≠ credential rotation.** `envage key rotate` changes
+> which age identity can decrypt your files *from now on*. It does not change the
+> secrets inside them. Anyone who held the old key can still decrypt old commits,
+> ciphertext copies, and anything they already read. If a key was compromised,
+> treat every secret it protected as leaked and rotate it at its source.
+
+### Compatibility
+
+- Existing configs work unchanged: `recipients` stays optional, and rotation keeps
+  a legacy config in legacy mode.
+- Rotated files are standard age files; any age client with the new identity can
+  decrypt them.
+- Paths in output use `/` on every platform. Replacements use same-directory
+  temporary files and `rename`, which replaces the target atomically on Linux,
+  macOS, and Windows (NTFS). On Windows, file modes such as `0600` are not
+  enforced; protect `.age/` with folder permissions. CI runs the full test suite,
+  including rotation and interruption tests, on Ubuntu, macOS, and Windows.
 
 ---
 
@@ -550,4 +682,4 @@ pnpm lint
 
 ## License
 
-MIT © [Ali Safarim](https://github.com/asafarim)
+MIT © [Ali Safarim](https://github.com/AliSafari-IT/envage)
