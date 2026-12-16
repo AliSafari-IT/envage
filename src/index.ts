@@ -34,3 +34,7 @@ export {
 export type { EnvStatus, EnvageConfig, EnvOptions } from "./types.js";
 
 export { updateRecipient, validateRecipients } from "./lib/recipients.js";
+export { verifyKey, rotateKey, loadIdentity, RETIRED_KEYS_DIR } from "./lib/rotation.js";
+export type { KeyVerifyResult, RotateOptions, RotateResult } from "./lib/rotation.js";
+export { recoverInterrupted } from "./lib/transaction.js";
+export type { RecoveryReport } from "./lib/transaction.js";
